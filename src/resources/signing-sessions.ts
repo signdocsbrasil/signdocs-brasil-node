@@ -11,6 +11,8 @@ import {
   SigningSessionListResponse,
   ResendOtpRequest,
   MintSigningLinkResponse,
+  ResendSigningInviteRequest,
+  ResendSigningInviteResponse,
 } from '../types/signing-session';
 
 export class SigningSessionsResource {
@@ -91,6 +93,44 @@ export class SigningSessionsResource {
       path: `/v1/signing-sessions/${sessionId}/link`,
       timeout: options?.timeout,
     });
+  }
+
+  /**
+   * Resend the invite of an `ACTIVE` session, for example when the original went
+   * to spam or was lost. The API issues a new link and sends it to the signer; it
+   * is not returned here (use `link()` for that). The previous link stays valid
+   * until the session expires.
+   *
+   * Without `deliverVia`, the invite goes out on the channels the signer was
+   * created with (e-mail for sessions with none recorded). WhatsApp and Telegram
+   * sends consume the tenant's message quota: once it runs out the API returns 429
+   * before generating a link or sending anything.
+   *
+   * Limited to one resend per session every 60 seconds. Inside that interval the
+   * API returns 409 with the time remaining; it also returns 409 when the session
+   * is not `ACTIVE`, or when e-mail is requested and the session has no signer
+   * e-mail.
+   *
+   * A key is generated when none is passed and reused across the client's automatic
+   * retries, so a retry does not send a second message. Pass your own to protect your
+   * retries too, and a new one per intended resend: repeating a finished key within
+   * 24h returns the original answer and sends nothing.
+   */
+  async resendInvite(
+    sessionId: string,
+    request?: ResendSigningInviteRequest,
+    idempotencyKey?: string,
+    options?: { timeout?: number },
+  ): Promise<ResendSigningInviteResponse> {
+    return this.http.requestWithIdempotency<ResendSigningInviteResponse>(
+      {
+        method: 'POST',
+        path: `/v1/signing-sessions/${sessionId}/resend-invite`,
+        body: request?.deliverVia ? { deliverVia: request.deliverVia } : undefined,
+        timeout: options?.timeout,
+      },
+      idempotencyKey,
+    );
   }
 
   /**

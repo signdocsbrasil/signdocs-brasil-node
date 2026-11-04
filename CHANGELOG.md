@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `signingSessions.resendInvite(sessionId, request?, idempotencyKey?, options?)` for
+  `POST /v1/signing-sessions/{sessionId}/resend-invite`, with `ResendSigningInviteRequest` and
+  `ResendSigningInviteResponse`. Carries an idempotency key, generated when none is passed, so
+  automatic retries do not send a second message.
+
 ## [3.2.0] - 2026-10-05
 
 ### Added

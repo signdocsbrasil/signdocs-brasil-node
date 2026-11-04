@@ -73,6 +73,57 @@ describe('SigningSessionsResource', () => {
     expect(result.expiresIn).toBe(3600);
   });
 
+  const resent = {
+    sessionId: 'ss_1',
+    transactionId: 'tx_1',
+    to: 'signer@example.com',
+    resentAt: '2026-11-04T12:00:00.000Z',
+  };
+
+  it('resendInvite() POSTs no body when no channels are chosen', async () => {
+    http.requestWithIdempotency.mockResolvedValue(resent as any);
+
+    const result = await sessions.resendInvite('ss_1');
+
+    // No key here means the client mints one, shared by its automatic retries.
+    expect(http.requestWithIdempotency).toHaveBeenCalledWith(
+      {
+        method: 'POST',
+        path: '/v1/signing-sessions/ss_1/resend-invite',
+        body: undefined,
+        timeout: undefined,
+      },
+      undefined,
+    );
+    expect(result).toEqual(resent);
+  });
+
+  it('resendInvite() sends the chosen channels, key and timeout', async () => {
+    http.requestWithIdempotency.mockResolvedValue({ ...resent, whatsappInviteSent: true } as any);
+
+    const result = await sessions.resendInvite('ss_1', { deliverVia: ['whatsapp'] }, 'idem-1', { timeout: 5000 });
+
+    expect(http.requestWithIdempotency).toHaveBeenCalledWith(
+      {
+        method: 'POST',
+        path: '/v1/signing-sessions/ss_1/resend-invite',
+        body: { deliverVia: ['whatsapp'] },
+        timeout: 5000,
+      },
+      'idem-1',
+    );
+    expect(result.whatsappInviteSent).toBe(true);
+  });
+
+  it('resendInvite() lets the API reject an empty channel list', async () => {
+    http.requestWithIdempotency.mockResolvedValue(resent as any);
+
+    await sessions.resendInvite('ss_1', { deliverVia: [] });
+
+    // Dropping it would silently resend on the default channels instead of the 400.
+    expect(http.requestWithIdempotency.mock.calls[0][0].body).toEqual({ deliverVia: [] });
+  });
+
   it('list() with status only sends just the status query', async () => {
     http.request.mockResolvedValue({ items: [] } as any);
     await sessions.list({ status: 'ACTIVE' } as any);

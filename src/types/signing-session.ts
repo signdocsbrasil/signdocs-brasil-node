@@ -143,6 +143,27 @@ export interface MintSigningLinkResponse {
   expiresIn: number;
 }
 
+export interface ResendSigningInviteRequest {
+  /**
+   * Channels for this resend. Omitted: the channels the signer was created with,
+   * or e-mail for sessions with none recorded.
+   */
+  deliverVia?: Array<'email' | 'whatsapp' | 'telegram'>;
+}
+
+export interface ResendSigningInviteResponse {
+  sessionId: string;
+  transactionId: string;
+  /** E-mail the invite was resent to. Present only when the resend included e-mail. */
+  to?: string;
+  /** `true` when Meta accepted the WhatsApp message, which does not confirm delivery. Omitted otherwise. */
+  whatsappInviteSent?: boolean;
+  /** Result of the Telegram send. Present whenever the resend included Telegram; `false` means the invite did not arrive. */
+  telegramInviteSent?: boolean;
+  /** When the invite was resent (ISO 8601 UTC). */
+  resentAt: string;
+}
+
 export interface SigningSessionListParams {
   status: string;
   limit?: number;
