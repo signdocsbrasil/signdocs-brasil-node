@@ -233,6 +233,64 @@ describe('VerificationResource', () => {
     expect(result.signatureCount).toBe(1);
     expect(result.signatures[0].type).toBe('pkcs7');
     expect(result.signatures[0].subFilter).toBe('adbe.pkcs7.detached');
+    expect(result.validation).toBeUndefined();
+    expect(result.signatures[0].validation).toBeUndefined();
+  });
+
+  it('should send validate/checkRevocation and expose validation results', async () => {
+    const mockResponse = {
+      signed: true,
+      signatureCount: 1,
+      signatures: [
+        {
+          method: 'pkcs7_signature',
+          type: 'pkcs7',
+          subFilter: 'adbe.pkcs7.detached',
+          confidence: 1,
+          validation: {
+            status: 'VALID',
+            reasons: [],
+            integrity: 'VALID',
+            certificateChain: 'ICP_BRASIL',
+            certificateValidAtSigningTime: true,
+            revocation: 'GOOD',
+            signingTime: '2026-10-05T20:20:19.000Z',
+            coversWholeDocument: false,
+            hasTimestamp: true,
+          },
+        },
+      ],
+      validation: {
+        status: 'VALID',
+        reasons: [],
+        validSignatures: 1,
+        invalidSignatures: 0,
+        indeterminateSignatures: 0,
+        modifiedAfterLastSignature: false,
+        revocationChecked: true,
+      },
+      checkedAt: '2026-11-27T22:10:00.000Z',
+    };
+    http.requestWithIdempotency.mockResolvedValue(mockResponse);
+
+    const result = await verification.verifyDocument({
+      content: 'base64-pdf',
+      validate: true,
+      checkRevocation: false,
+    });
+
+    expect(http.requestWithIdempotency.mock.calls[0][0].body).toEqual({
+      content: 'base64-pdf',
+      validate: true,
+      checkRevocation: false,
+    });
+    expect(result.validation?.status).toBe('VALID');
+    expect(result.validation?.validSignatures).toBe(1);
+    const v = result.signatures[0].validation!;
+    expect(v.certificateChain).toBe('ICP_BRASIL');
+    expect(v.revocation).toBe('GOOD');
+    expect(v.certificateValidAtSigningTime).toBe(true);
+    expect(v.revokedAt).toBeUndefined();
   });
 });
 

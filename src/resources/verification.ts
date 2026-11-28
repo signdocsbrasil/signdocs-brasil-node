@@ -62,7 +62,18 @@ export class VerificationResource {
    * without charging again — which is always the correct answer, since the
    * result is a pure function of the PDF.
    *
-   * @param request The base64-encoded PDF (`content`) and optional `filename`.
+   * With `validate: true`, each signature is also validated against
+   * ICP-Brasil (integrity, chain to an ICP-Brasil root, certificate validity
+   * at signing time, CRL revocation unless `checkRevocation: false`). That
+   * option is contracted separately (`403` without it) and consumes the
+   * `signatureValidations` quota instead of `verification`. A certificate
+   * that expired *after* signing still yields `VALID`; only proven
+   * revocation, tampering or a non-ICP chain yield `INVALID`, and an
+   * unreachable CRL yields `INDETERMINATE`. The response never contains the
+   * signer's identity.
+   *
+   * @param request The base64-encoded PDF (`content`), optional `filename`,
+   *   and the optional `validate` / `checkRevocation` flags.
    */
   async verifyDocument(
     request: VerifyDocumentRequest,

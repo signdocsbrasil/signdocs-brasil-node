@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `verification.verifyDocument()` accepts the optional `validate` and `checkRevocation` flags of
+  `POST /v1/verify/document`. With `validate: true` the response carries a per-signature
+  `validation` (`SignatureValidation`: status, reasons, integrity, certificate chain, validity at
+  signing time, revocation, signing time) and a document-level `validation`
+  (`DocumentValidation`). New exported types: `SignatureValidation`, `DocumentValidation`,
+  `ValidationStatus`. ICP-Brasil validation is contracted separately (`403` without it) and
+  consumes the `signatureValidations` quota. Without the flags, requests and responses are
+  unchanged.
+
 ## [3.3.0] - 2026-11-04
 
 ### Added

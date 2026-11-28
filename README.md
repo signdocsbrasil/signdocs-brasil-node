@@ -62,7 +62,7 @@ const client = new SignDocsBrasilClient({
 | `client.steps` | `list`, `start`, `complete` |
 | `client.signing` | `prepare`, `complete` |
 | `client.evidence` | `get` |
-| `client.verification` | `verify`, `downloads` |
+| `client.verification` | `verify`, `downloads`, `verifyEnvelope`, `verifyDocument` (optional ICP-Brasil validation with `validate: true`) |
 | `client.users` | `enroll` |
 | `client.webhooks` | `register`, `list`, `delete`, `test` |
 | `client.signingSessions` | `create`, `getStatus`, `cancel`, `link`, `resendInvite`, `list`, `waitForCompletion` |

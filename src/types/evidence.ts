@@ -89,6 +89,54 @@ export interface VerificationDownloadsResponse {
  */
 export type SignatureType = 'pades' | 'pkcs7' | 'legacy' | 'digital_certificate';
 
+/** Outcome of an ICP-Brasil validation (per signature or per document). */
+export type ValidationStatus = 'VALID' | 'INVALID' | 'INDETERMINATE';
+
+/**
+ * ICP-Brasil validation of one signature, returned only when the request set
+ * `validate: true`. Never contains the signer's identity.
+ *
+ * Enum-like fields are typed with their known values but kept open
+ * (`| string`) so a value added server-side does not break callers.
+ */
+export interface SignatureValidation {
+  status: ValidationStatus | (string & {});
+  /**
+   * Why the signature is `INVALID` (e.g. `DIGEST_MISMATCH`, `NOT_ICP_BRASIL`,
+   * `CERTIFICATE_REVOKED`) or `INDETERMINATE` (e.g. `CHAIN_INCOMPLETE`,
+   * `REVOCATION_UNKNOWN`). Empty when `VALID`.
+   */
+  reasons: string[];
+  /** The signature value matches and the signed bytes were not altered. */
+  integrity: 'VALID' | 'INVALID' | 'UNKNOWN' | (string & {});
+  certificateChain: 'ICP_BRASIL' | 'NOT_ICP_BRASIL' | 'INCOMPLETE' | 'UNKNOWN' | (string & {});
+  /** `null` when validation stopped before this check. */
+  certificateValidAtSigningTime: boolean | null;
+  revocation: 'GOOD' | 'REVOKED' | 'UNKNOWN' | 'NOT_CHECKED' | (string & {});
+  /** ISO 8601 date-time of revocation, present when `revocation` is `REVOKED`. */
+  revokedAt?: string;
+  /** ISO 8601 signing time claimed by the signer (not a trusted timestamp). */
+  signingTime: string | null;
+  /** The signature covers the whole file. */
+  coversWholeDocument: boolean;
+  /** An RFC 3161 timestamp token is attached (presence only; not validated). */
+  hasTimestamp: boolean;
+}
+
+/** Document-level summary, returned only when the request set `validate: true`. */
+export interface DocumentValidation {
+  /** `VALID` requires at least one signature, all `VALID`, and nothing appended after the last one. */
+  status: ValidationStatus | (string & {});
+  /** Document-level reasons: `NO_SIGNATURES`, `MODIFIED_AFTER_LAST_SIGNATURE`. */
+  reasons: string[];
+  validSignatures: number;
+  invalidSignatures: number;
+  indeterminateSignatures: number;
+  /** No signature covers the whole file: content was appended after the last signature. */
+  modifiedAfterLastSignature: boolean;
+  revocationChecked: boolean;
+}
+
 /** A single signature detected by {@link VerifyDocumentResponse}. */
 export interface DetectedSignature {
   method: string;
@@ -96,6 +144,8 @@ export interface DetectedSignature {
   subFilter?: string;
   filter?: string;
   confidence: number;
+  /** Present only when the request set `validate: true`. */
+  validation?: SignatureValidation;
 }
 
 /**
@@ -106,6 +156,18 @@ export interface VerifyDocumentRequest {
   content: string;
   /** Optional original filename, used only for reporting. */
   filename?: string;
+  /**
+   * Also validate each signature against ICP-Brasil: integrity, certificate
+   * chain to an ICP-Brasil root, certificate validity at signing time, and
+   * revocation (CRL). Contracted separately — tenants without it get `403`.
+   * Consumes the `signatureValidations` quota instead of `verification`.
+   */
+  validate?: boolean;
+  /**
+   * Check revocation via CRL (server default `true`). Only allowed together
+   * with `validate: true`; set `false` for a faster answer without network access.
+   */
+  checkRevocation?: boolean;
 }
 
 /**
@@ -116,6 +178,8 @@ export interface VerifyDocumentResponse {
   signed: boolean;
   signatureCount: number;
   signatures: DetectedSignature[];
+  /** Document-level validation summary; present only when the request set `validate: true`. */
+  validation?: DocumentValidation;
   /** ISO 8601 date-time at which the document was inspected. */
   checkedAt: string;
 }
