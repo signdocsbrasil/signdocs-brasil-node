@@ -105,3 +105,32 @@ describe('EnvelopesResource.addSession', () => {
     );
   });
 });
+
+describe('EnvelopesResource.create signerConfidentiality', () => {
+  it('sends signerConfidentiality: false (omitting it means true on an enabled tenant)', async () => {
+    const http = mockHttpClient();
+    http.requestWithIdempotency.mockResolvedValue({
+      envelopeId: 'env_1',
+      status: 'ACTIVE',
+      signingMode: 'PARALLEL',
+      totalSigners: 2,
+      documentHash: 'h',
+      createdAt: 'c',
+      expiresAt: 'e',
+      signerConfidentiality: false,
+    });
+
+    const env = await new EnvelopesResource(http).create({
+      signingMode: 'PARALLEL',
+      totalSigners: 2,
+      document: { content: 'JVBERi0=', filename: 'c.pdf' },
+      signerConfidentiality: false,
+    });
+
+    expect(http.requestWithIdempotency).toHaveBeenCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ signerConfidentiality: false }) }),
+      undefined,
+    );
+    expect(env.signerConfidentiality).toBe(false);
+  });
+});

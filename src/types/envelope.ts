@@ -20,6 +20,16 @@ export interface CreateEnvelopeRequest {
    * plus a final "all signed" message. See {@link Owner}.
    */
   owner?: Owner;
+  /**
+   * Signer confidentiality: when `true`, no signer sees the identity, e-mail,
+   * CPF/CNPJ, count or position of the others, during or after the flow. The
+   * envelope creator still sees everything through the authenticated
+   * endpoints. Requires the tenant to be enabled by SignDocs; otherwise `true`
+   * returns 403 `SIGNER_CONFIDENTIALITY_NOT_ENABLED`. On an enabled tenant,
+   * omitting the field means `true`: send `false` to turn it off for this
+   * envelope.
+   */
+  signerConfidentiality?: boolean;
 }
 
 export interface Envelope {
@@ -30,6 +40,11 @@ export interface Envelope {
   documentHash: string;
   createdAt: string;
   expiresAt: string;
+  /**
+   * Effective signer-confidentiality value, resolved with the tenant default.
+   * Optional only for compatibility with servers that predate the field.
+   */
+  signerConfidentiality?: boolean;
 }
 
 export interface AddEnvelopeSessionRequest {
@@ -110,6 +125,11 @@ export interface EnvelopeDetail {
   updatedAt: string;
   expiresAt: string;
   combinedSignedPdfUrl?: string;
+  /**
+   * Whether the envelope uses signer confidentiality. Does not affect this
+   * response: the creator always sees every signer.
+   */
+  signerConfidentiality?: boolean;
 }
 
 export interface EnvelopeCombinedStampResponse {

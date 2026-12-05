@@ -76,6 +76,12 @@ export interface VerificationDownloadsResponse {
      */
     signedSignature?: VerificationDownloadArtifact | null;
   };
+  /**
+   * `true` when the evidence belongs to an envelope with signer
+   * confidentiality. `downloads.finalPdf` is then always `null`: the signed
+   * PDF goes only to the envelope creator.
+   */
+  signerConfidentiality?: boolean;
 }
 
 /**
@@ -204,12 +210,20 @@ export interface EnvelopeVerificationResponse {
   envelopeId: string;
   status: string;
   signingMode: 'PARALLEL' | 'SEQUENTIAL';
-  totalSigners: number;
-  completedSessions: number;
+  /**
+   * `true` when the envelope uses signer confidentiality. `totalSigners`,
+   * `completedSessions`, `signers` and `downloads` are then omitted.
+   */
+  signerConfidentiality?: boolean;
+  /** Omitted when `signerConfidentiality` is `true`. */
+  totalSigners?: number;
+  /** Omitted when `signerConfidentiality` is `true`. */
+  completedSessions?: number;
   documentHash: string;
   tenantName?: string;
   tenantCnpj?: string;
-  signers: EnvelopeVerificationSigner[];
+  /** Omitted when `signerConfidentiality` is `true`. */
+  signers?: EnvelopeVerificationSigner[];
   downloads?: {
     /** PDF combined with all embedded signatures (PDF envelopes only). */
     combinedSignedPdf?: VerificationDownloadArtifact;

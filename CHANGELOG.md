@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Signer confidentiality on envelopes. `signerConfidentiality` (optional boolean) on the
+  create-envelope request: when `true`, no signer sees the identity, count or position of the
+  others; the creator still sees everything. It needs the tenant to be enabled by SignDocs
+  (otherwise `true` returns 403 `SIGNER_CONFIDENTIALITY_NOT_ENABLED`), and on an enabled tenant
+  omitting it means `true`, so send `false` to turn it off for one envelope. It is sent only when
+  set, so existing calls produce the same request as before. The field is also read on the
+  create-envelope and get-envelope responses, on public envelope verification and on evidence
+  downloads (where `finalPdf` is then always null).
+
+### Changed
+
+- `EnvelopeVerificationResponse.totalSigners`, `completedSessions` and `signers` are now optional,
+  matching the API: a confidential envelope omits them. Code that reads them under
+  `strictNullChecks` needs a guard; the runtime value was already absent in that case.
+
 ## [3.4.0] - 2026-11-27
 
 ### Added
